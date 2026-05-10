@@ -1,0 +1,41 @@
+# .github/workflows/download-upload.yml
+name: Download and Upload Release Asset
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:https://ungoogled-software.github.io/ungoogled-chromium-binaries/releases/windows/64bit/147.0.7727.137-1/ungoogled-chromium_147.0.7727.137-1.1_windows_x64.zip
+        description: 'Direct URL of the file to download'
+        required: true
+      file_name:ungoogled-chromium_147.0.7727.137-1.1_windows_x64.zip
+        description: 'Name to save the file as (optional, uses URL basename if empty)'
+        required: false
+      tag_name:v-147.0.7727.137-1
+        description: 'Tag for the release (e.g., v1.0 or nightly)'
+        required: true
+
+jobs:
+  download-and-upload:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # needed to create releases
+
+    steps:
+      - name: Download file
+        run: |
+          URL="${{ github.event.inputs.url }}"
+          FILE_NAME="${{ github.event.inputs.file_name }}"
+          if [ -z "$FILE_NAME" ]; then
+            FILE_NAME=$(basename "$URL")
+          fi
+          echo "Downloading $URL as $FILE_NAME"
+          curl -fsSL -o "$FILE_NAME" "$URL"
+          echo "FILE_NAME=$FILE_NAME" >> $GITHUB_ENV
+
+      - name: Upload to release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.tag_name }}
+          files: ${{ env.FILE_NAME }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
